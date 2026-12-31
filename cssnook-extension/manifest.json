@@ -3,7 +3,7 @@
   "name": "CSSNook — CSS & Tailwind Inspector, Colors, Fonts & SVG Grabber",
   "short_name": "CSSNook",
   "version": "1.0.0",
-  "description": "Inspect & copy clean CSS or Tailwind classes on hover, extract page color palettes & fonts, and grab SVGs in 1 click. 100% local & private.",
+  "description": "Inspect & copy clean CSS or Tailwind on hover, extract page color palettes & fonts, and grab SVGs in 1 click. 100% local.",
   "permissions": [
     "activeTab",
     "scripting",
