@@ -1,0 +1,30 @@
+name: Publish CSSNook to Chrome Web Store
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Upload & Publish to Chrome Web Store
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          npx chrome-webstore-upload-cli@4 upload \
+            --source cssnook-extension \
+            --extension-id ${{ secrets.CWS_EXTENSION_ID }} \
+            --publisher-id 59970f64-8d6c-4467-a9a2-d9fbf53d39a7 \
+            --auto-publish \
+            --yes

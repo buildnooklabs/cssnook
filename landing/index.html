@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSSNook — CSS &amp; Tailwind Inspector, Color Palette, Fonts &amp; SVG Grabber</title>
+  <meta name="description" content="Inspect and copy clean CSS or Tailwind classes on hover, extract page color palettes &amp; fonts, and grab SVGs in 1 click. 100% local &amp; private Chrome extension by BuildNook Labs." />
+  <link rel="icon" type="image/png" href="assets/cssnook-logo.png" />
+  <style>
+    :root {
+      --bg: #060A14;
+      --surface: #0D1425;
+      --surface-2: #121C33;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --cyan: #06B6D4;
+      --indigo: #6366F1;
+      --green: #10B981;
+      --grad: linear-gradient(135deg, #06B6D4, #6366F1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header (Shared across all pages) */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(6, 10, 20, 0.85); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-wrap {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 70px; gap: 16px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+    .logo img { width: 34px; height: 34px; border-radius: 9px; }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: #fff;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(56,189,248,0.5); }
+    .btn-primary { background: var(--grad); border-color: transparent; box-shadow: 0 8px 24px rgba(6,182,212,0.28); }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 64px;
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(6,182,212,0.18), transparent 65%),
+                  radial-gradient(ellipse 60% 40% at 85% 20%, rgba(99,102,241,0.14), transparent 60%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 44px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #38BDF8;
+      background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3); margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(34px, 4.8vw, 56px); font-weight: 850; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 18px; }
+    .grad-text { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 17px; color: var(--muted); max-width: 540px; margin-bottom: 26px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+    .trust-row span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Interactive Demo Card */
+    .demo-shell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .demo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 12px; color: var(--muted); }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .demo-stage {
+      background: #080D1B; border: 1px dashed rgba(56,189,248,0.35); border-radius: 12px;
+      padding: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin-bottom: 14px;
+    }
+    .demo-el { cursor: pointer; transition: outline 0.12s; }
+    .demo-el:hover, .demo-el.selected { outline: 2px solid #06B6D4; outline-offset: 3px; }
+    .demo-code {
+      background: #050811; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      color: #E2E8F0; line-height: 1.55; white-space: pre-wrap;
+    }
+    .demo-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+    .demo-tab {
+      font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; border: none;
+      background: rgba(255,255,255,0.06); color: var(--muted); cursor: pointer;
+    }
+    .demo-tab.active { background: rgba(6,182,212,0.2); color: #38BDF8; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+    .sec-head h2 { font-size: clamp(26px, 3.6vw, 40px); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; }
+    .sec-head p { color: var(--muted); font-size: 16px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.45); transform: translateY(-2px); }
+    .card-icon {
+      width: 42px; height: 42px; border-radius: 10px; background: rgba(6,182,212,0.14);
+      color: #38BDF8; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+
+    /* Compare Table */
+    .compare-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+    tr:last-child td { border-bottom: none; }
+    .hl { color: #38BDF8; font-weight: 700; }
+
+    /* Pricing */
+    .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 860px; margin: 0 auto; }
+    .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 30px; }
+    .price-card.pro {
+      background: linear-gradient(180deg, rgba(6,182,212,0.1), var(--surface) 45%);
+      border-color: rgba(6,182,212,0.5); box-shadow: 0 18px 44px rgba(6,182,212,0.12);
+    }
+    .price { font-size: 42px; font-weight: 850; margin: 12px 0 4px; }
+    .price span { font-size: 15px; font-weight: 500; color: var(--muted); }
+    .plist { list-style: none; margin: 20px 0 26px; display: grid; gap: 10px; font-size: 14px; color: #CBD5E1; }
+
+    /* Footer (Shared across all pages) */
+    footer { border-top: 1px solid var(--border); padding: 48px 0 36px; background: #04070F; font-size: 13.5px; color: var(--muted); }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 28px; margin-bottom: 32px; }
+    .footer-col h4 { color: #fff; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .footer-col a { display: block; margin-bottom: 8px; color: var(--muted); }
+    .footer-col a:hover { color: #38BDF8; }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12.5px; }
+
+    @media (max-width: 860px) {
+      .hero-grid, .grid-3, .pricing-grid, .footer-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-wrap">
+      <a class="logo" href="index.html">
+        <img src="assets/cssnook-logo.png" alt="CSSNook Logo" />
+        <span>CSSNook</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#compare">Compare</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-primary" href="#pricing">Add to Chrome — Free</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill">⚡ Built for Frontend Devs &amp; UI Designers</div>
+          <h1>Inspect &amp; Copy <span class="grad-text">CSS &amp; Tailwind</span> in 1 Hover.</h1>
+          <p>Stop digging through DevTools. Hover any element on any website to copy clean CSS or Tailwind classes, extract full color palettes &amp; fonts, and grab SVGs instantly — 100% locally in your browser.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#pricing">Install CSSNook Free →</a>
+            <a class="btn" href="#features">Explore Features</a>
+          </div>
+          <div class="trust-row">
+            <span>✓ 100% Local &amp; Private</span>
+            <span>✓ Zero Telemetry</span>
+            <span>✓ Works on Every Website</span>
+          </div>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-top">
+            <div class="dots"><i style="background:#EF4444"></i><i style="background:#F59E0B"></i><i style="background:#10B981"></i></div>
+            <span>Interactive Preview — Click any element below</span>
+          </div>
+          <div class="demo-stage">
+            <button class="demo-el selected" data-key="cta" style="background:linear-gradient(135deg,#06B6D4,#6366F1);color:#fff;padding:10px 20px;border-radius:10px;border:none;font-weight:700;font-size:14px;">Get Started →</button>
+            <div class="demo-el" data-key="badge" style="background:rgba(16,185,129,0.16);color:#34D399;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(52,211,153,0.35);">● Live Status</div>
+            <div class="demo-el" data-key="card" style="background:#121C33;color:#F8FAFC;padding:12px 16px;border-radius:12px;border:1px solid rgba(148,163,184,0.2);font-size:13px;">Revenue: <strong>$24,800</strong></div>
+          </div>
+          <div class="demo-tabs">
+            <button class="demo-tab active" id="tab-css">Clean CSS</button>
+            <button class="demo-tab" id="tab-tw">Tailwind CSS ⚡</button>
+          </div>
+          <div class="demo-code" id="demo-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Everything DevTools Makes Slow — In 1 Click</h2>
+          <p>Lightweight Shadow DOM overlay with zero page interference. Press <code>Alt+Shift+C</code> on any website.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-icon">🎯</div>
+            <h3>Clean Hover CSS Inspector</h3>
+            <p>Hover any element to see dimensions, typography, colors, and clean computed CSS stripped of browser defaults. Click to pin and step up to parent elements.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">💨</div>
+            <h3>Instant Tailwind Converter</h3>
+            <p>Automatically translates layout, flex/grid, padding, font-size, colors, border-radius, and shadows into ready-to-paste Tailwind CSS utility classes.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🎨</div>
+            <h3>Full-Page Color Palette</h3>
+            <p>Scans every color used on a site, sorts by frequency, lets you 1-click copy HEX codes, or export the entire palette as CSS Variables or Tailwind config.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🔤</div>
+            <h3>Typography &amp; Font Scanner</h3>
+            <p>Instantly see every font family, weight, and size scale used across headings and body text on any webpage.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📦</div>
+            <h3>1-Click SVG &amp; Asset Grabber</h3>
+            <p>Extracts every inline SVG icon and image on the page into a visual grid. Click to copy raw SVG code or bulk-export all SVGs in one click.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🔒</div>
+            <h3>100% Local &amp; Minimal Permissions</h3>
+            <p>Uses only <code>activeTab</code> when you click the icon. Zero background tracking, zero analytics, zero account required.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Why Developers Switch to CSSNook</h2>
+          <p>All-in-one CSS + Tailwind + Colors + Fonts + SVG grabber for a fraction of the price.</p>
+        </div>
+        <div class="compare-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th class="hl">CSSNook</th>
+                <th>CSS Scan</th>
+                <th>Chrome DevTools</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Hover CSS Inspector (1-Click Copy)</td><td class="hl">✓ Free Forever</td><td>✓ Paid Only</td><td>Manual</td></tr>
+              <tr><td>Tailwind CSS Class Converter</td><td class="hl">✓ Included</td><td>✗</td><td>✗</td></tr>
+              <tr><td>Full-Page Color Palette + CSS Vars Export</td><td class="hl">✓ Included</td><td>✗</td><td>✗</td></tr>
+              <tr><td>Font &amp; Typography Scanner</td><td class="hl">✓ Included</td><td>✗</td><td>Manual</td></tr>
+              <tr><td>Bulk SVG Icon Grabber</td><td class="hl">✓ Included</td><td>✗</td><td>Manual</td></tr>
+              <tr><td>Pricing</td><td class="hl">Free / $24 Lifetime</td><td>$99 One-Time</td><td>Free</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Simple Lifetime Pricing. No Subscriptions.</h2>
+          <p>Start free forever. Upgrade once to unlock Tailwind conversion, design token exports, and bulk SVG downloads.</p>
+        </div>
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h3>Free</h3>
+            <div class="price">$0 <span>forever</span></div>
+            <ul class="plist">
+              <li>✓ Unlimited Hover CSS Inspection</li>
+              <li>✓ 1-Click Clean CSS Copy</li>
+              <li>✓ Full-Page Color &amp; Font Scanner</li>
+              <li>✓ Single SVG Code Copy</li>
+              <li>✓ 100% Local &amp; Private</li>
+            </ul>
+            <a class="btn" style="width:100%" href="#">Add to Chrome — Free</a>
+          </div>
+          <div class="price-card pro">
+            <div style="color:#38BDF8;font-size:12px;font-weight:700;letter-spacing:0.06em;">MOST POPULAR</div>
+            <h3>CSSNook Pro</h3>
+            <div class="price">$24 <span>one-time lifetime</span></div>
+            <ul class="plist">
+              <li>✓ Everything in Free</li>
+              <li>✓ 1-Click <strong>Tailwind CSS</strong> Converter</li>
+              <li>✓ Copy Standalone <strong>HTML + CSS</strong> Components</li>
+              <li>✓ Export Colors as <strong>CSS Variables &amp; Tailwind Config</strong></li>
+              <li>✓ <strong>Bulk Export All SVGs</strong> from Any Page</li>
+              <li>✓ All Future Pro Updates Included</li>
+            </ul>
+            <a class="btn btn-primary" style="width:100%" href="mailto:buildnooklabs@gmail.com?subject=CSSNook%20Pro%20Early%20Access">Get CSSNook Pro — $24 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a class="logo" href="index.html" style="margin-bottom:10px;">
+            <img src="assets/cssnook-logo.png" alt="CSSNook Logo" />
+            <span>CSSNook</span>
+          </a>
+          <p>Fast, 100% local-first CSS &amp; Tailwind inspector, color palette extractor, font scanner, and SVG grabber for Chrome.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#compare">Compare</a>
+          <a href="index.html#pricing">Pricing</a>
+        </div>
+        <div class="footer-col">
+          <h4>BuildNook Labs</h4>
+          <a href="https://ainook.pages.dev" target="_blank" rel="noopener">AiNook — AI Chat Workspace</a>
+          <a href="https://meetnook.pages.dev" target="_blank" rel="noopener">MeetNook — Meet Captions &amp; Notes</a>
+        </div>
+        <div class="footer-col">
+          <h4>Legal &amp; Support</h4>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="mailto:buildnooklabs@gmail.com">buildnooklabs@gmail.com</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 BuildNook Labs. All rights reserved.</span>
+        <span>100% Local-First • Zero Tracking</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const snippets = {
+      cta: {
+        css: `.hero-cta {\n  background: linear-gradient(135deg, #06B6D4, #6366F1);\n  color: #FFFFFF;\n  padding: 10px 20px;\n  border-radius: 10px;\n  font-size: 14px;\n  font-weight: 700;\n}`,
+        tw: `inline-flex items-center px-5 py-2.5 rounded-[10px] text-sm font-bold text-white bg-gradient-to-br from-[#06B6D4] to-[#6366F1]`
+      },
+      badge: {
+        css: `.status-pill {\n  background-color: #10B98129;\n  color: #34D399;\n  padding: 5px 12px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 600;\n}`,
+        tw: `inline-flex items-center px-3 py-[5px] rounded-full text-xs font-semibold text-[#34D399] bg-[#10B98129] border border-[#34D39959]`
+      },
+      card: {
+        css: `.metric-card {\n  background-color: #121C33;\n  color: #F8FAFC;\n  padding: 12px 16px;\n  border-radius: 12px;\n  border: 1px solid #94A3B833;\n  font-size: 13px;\n}`,
+        tw: `px-4 py-3 rounded-xl text-[13px] text-[#F8FAFC] bg-[#121C33] border border-[#94A3B833]`
+      }
+    };
+    let activeKey = 'cta';
+    let activeMode = 'css';
+    const out = document.getElementById('demo-output');
+    function renderDemo() { out.textContent = snippets[activeKey][activeMode]; }
+    document.querySelectorAll('.demo-el').forEach((el) => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.demo-el').forEach((x) => x.classList.remove('selected'));
+        el.classList.add('selected');
+        activeKey = el.dataset.key;
+        renderDemo();
+      });
+    });
+    document.getElementById('tab-css').onclick = (e) => {
+      activeMode = 'css';
+      e.target.classList.add('active');
+      document.getElementById('tab-tw').classList.remove('active');
+      renderDemo();
+    };
+    document.getElementById('tab-tw').onclick = (e) => {
+      activeMode = 'tw';
+      e.target.classList.add('active');
+      document.getElementById('tab-css').classList.remove('active');
+      renderDemo();
+    };
+    renderDemo();
+  </script>
+</body>
+</html>
