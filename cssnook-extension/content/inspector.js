@@ -6,7 +6,7 @@
     return;
   }
 
-  const CHECKOUT_URL = 'https://cssnook.pages.dev/#pricing';
+  const CHECKOUT_URL = 'https://checkout.dodopayments.com/buy/pdt_0NvIGRhLfvIFroRfjTD9g?quantity=1';
 
   // =========================================================================
   // 1. UTILITIES: COLOR, CLEAN CSS, TAILWIND CONVERTER
